@@ -1,0 +1,608 @@
+<title>한국의 세금, OECD 거울에 비추다</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/dist/plot.umd.min.js"></script>
+<style>
+/* Layout: 세무 보고서처럼 읽히는 한 장. 머리글(핵심 숫자) → 차례 → 9개 장(수준·격차·구조·법인세·소득세와 사회보험료·재산세·소비세·누가 걷나·2025 잠정) → 둘러보기 → 자료와 방법.
+   색은 design/palette.json 팔레트: 한국은 진한 붉은색, OECD 평균은 먹색 점선, 다른 나라는 회색. 세목 색은 세목마다 고정. */
+:root {
+  --bg: #f3f2ee; --paper: #fbfaf7; --ink: #1e2124; --ink-2: #484e53; --muted: #62686d; --rule: #d3d1ca; --grid: #e4e2dc;
+  --kor: #9b3737; --oecd: #1e2124; --other: #bcbbb6; --hi: #ebdac0;
+  --pit: #3e6f90; --cit: #689daf; --ssc: #416e59; --pay: #91b0a1; --prop: #d56b41; --gs: #8b4d3e; --vat: #8b4d3e; --exc: #cd9886; --oth: #928a7f;
+  --pos: #3e6f42; --neg: #9b3737;
+  --serif: "Noto Serif KR", "AppleMyungjo", "Batang", serif;
+  --sans: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15171a; --paper: #1c1f22; --ink: #eceae4; --ink-2: #c3c1ba; --muted: #9d9b95; --rule: #383b3f; --grid: #2a2d31;
+    --kor: #dc8c67; --oecd: #eceae4; --other: #5a5551; --hi: #4c433e;
+    --pit: #8eabc9; --cit: #a7c4c2; --ssc: #91b0a1; --pay: #c6d6cc; --prop: #dc8c67; --gs: #cd9886; --vat: #cd9886; --exc: #e2ccb5; --oth: #b8ac9c;
+    --pos: #abc07b; --neg: #dc8c67; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15171a; --paper: #1c1f22; --ink: #eceae4; --ink-2: #c3c1ba; --muted: #9d9b95; --rule: #383b3f; --grid: #2a2d31;
+  --kor: #dc8c67; --oecd: #eceae4; --other: #5a5551; --hi: #4c433e;
+  --pit: #8eabc9; --cit: #a7c4c2; --ssc: #91b0a1; --pay: #c6d6cc; --prop: #dc8c67; --gs: #cd9886; --vat: #cd9886; --exc: #e2ccb5; --oth: #b8ac9c;
+  --pos: #abc07b; --neg: #dc8c67; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.8 var(--sans); word-break: keep-all; overflow-wrap: break-word;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+main { max-width: 1080px; margin: 0 auto; display: grid; gap: 60px; }
+a { color: var(--kor); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--kor); outline-offset: 2px; }
+p { margin: 0; }
+h1, h2, h3 { margin: 0; text-wrap: balance; }
+h1 { font: 900 clamp(36px, 6.4vw, 66px)/1.15 var(--serif); letter-spacing: -0.02em; }
+h2 { font: 700 clamp(25px, 3.4vw, 34px)/1.3 var(--serif); letter-spacing: -0.01em; }
+h3 { font-size: 18px; line-height: 1.45; font-weight: 700; }
+.num { font-variant-numeric: tabular-nums; }
+.label { font: 500 12px/1.4 var(--mono); letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
+.head { display: grid; gap: 18px; }
+.lede { font-size: clamp(17px, 2vw, 19px); color: var(--ink-2); max-width: 42em; }
+.keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.key { border-top: 3px solid var(--ink); padding-top: 10px; display: grid; gap: 4px; align-content: start; }
+.key.k { border-color: var(--kor); }
+.key strong { font: 600 clamp(26px, 3.2vw, 34px)/1.1 var(--mono); letter-spacing: -0.02em; }
+.key span { font-size: 14.5px; color: var(--ink-2); line-height: 1.6; }
+.toc { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 15px; }
+.toc a { color: var(--ink-2); }
+section.part { display: grid; gap: 22px; border-top: 2px solid var(--ink); padding-top: 18px; }
+.prose { max-width: 44em; color: var(--ink-2); display: grid; gap: 12px; }
+.prose b { color: var(--ink); }
+.fig { background: var(--paper); border: 1px solid var(--rule); padding: 16px 18px 14px; display: grid; gap: 10px; min-width: 0; }
+.fig .cap { font-size: 13.5px; color: var(--muted); max-width: 62em; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+.chart { min-width: 0; overflow-x: auto; }
+.chart svg { display: block; max-width: 100%; height: auto; }
+.chart figure { margin: 0; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 14px; color: var(--ink-2); }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--ink-2); }
+.seg button { font: 500 13.5px var(--sans); background: var(--paper); color: var(--ink-2); border: 0; padding: 7px 12px; cursor: pointer; min-height: 36px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+select { font: inherit; font-size: 14px; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); padding: 6px 8px; min-height: 36px; max-width: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; color: var(--ink-2); }
+.legend span { display: inline-flex; gap: 7px; align-items: center; }
+.legend i { width: 14px; height: 3px; display: inline-block; }
+.legend i.box { width: 11px; height: 11px; }
+.legend i.dash { background: none !important; border-top: 2px dashed var(--oecd); height: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 500 13px var(--sans); border: 1px solid var(--rule); background: var(--paper); color: var(--ink-2); padding: 5px 10px; cursor: pointer; min-height: 32px; }
+.chip[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); background: var(--hi); }
+table.t { border-collapse: collapse; width: 100%; font-size: 14px; }
+table.t th, table.t td { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
+table.t th:first-child, table.t td:first-child { text-align: left; }
+table.t thead th { font: 500 12px var(--mono); color: var(--muted); border-bottom: 1px solid var(--rule); }
+table.t td { font-variant-numeric: tabular-nums; }
+table.t tr.kor td { font-weight: 700; color: var(--kor); }
+.tbl { overflow-x: auto; }
+.pos { color: var(--pos); } .neg { color: var(--neg); }
+.callout { border-left: 4px solid var(--kor); padding: 4px 0 4px 16px; max-width: 46em; color: var(--ink-2); display: grid; gap: 8px; }
+.callout b { color: var(--ink); }
+.method { display: grid; grid-template-columns: 9em minmax(0, 1fr); gap: 10px 20px; border-top: 2px solid var(--ink); padding-top: 18px; font-size: 14.5px; color: var(--ink-2); }
+.method dt { font: 500 12px/2 var(--mono); color: var(--muted); letter-spacing: 0.06em; }
+.method dd { margin: 0; max-width: 62em; }
+@media (max-width: 560px) { .method { grid-template-columns: 1fr; gap: 2px; } .method dd { margin-bottom: 10px; } }
+.loading { color: var(--muted); }
+g[aria-label="tip"] path { fill: var(--paper); stroke: var(--rule); }
+g[aria-label="tip"] text, g[aria-label="tip"] tspan { fill: var(--ink); }
+</style>
+
+<main>
+  <header class="head">
+    <span class="label">OECD Revenue Statistics 2026 · 한국 편</span>
+    <h1>한국의 세금, OECD 거울에 비추다</h1>
+    <p class="lede">OECD가 2026년 12월 낸 『세수 통계 2026』은 38개 회원국이 1965년부터 2025년까지 세금을 얼마나, 어떤 세목으로, 어느 정부가 걷었는지를 같은 기준으로 정리한 보고서입니다. 여기서 한국에 의미 있는 숫자만 골라, 한국이 얼마나 걷는지, 다른 나라와 어디서 차이가 나는지, 그 차이가 어떻게 바뀌어 왔는지를 그렸습니다.</p>
+    <div class="keys" id="keys"><p class="loading">자료를 불러오는 중…</p></div>
+    <nav class="toc" aria-label="차례">
+      <a href="#level">1. 얼마나 걷나</a><a href="#gap">2. 격차는 어디서</a><a href="#mix">3. 세목 구성과 수렴</a><a href="#cit">4. 법인세</a><a href="#labour">5. 소득세와 사회보험료</a><a href="#prop">6. 재산세</a><a href="#cons">7. 소비세</a><a href="#who">8. 누가 걷나</a><a href="#y2025">9. 2025년 잠정치</a><a href="#explore">둘러보기</a><a href="#method">자료와 방법</a>
+    </nav>
+  </header>
+
+  <section class="part" id="level">
+    <span class="label">1 · 조세부담률</span>
+    <h2>한국은 GDP의 4분의 1을 세금으로 걷는다</h2>
+    <div class="prose" id="t-level"></div>
+    <div class="fig">
+      <h3>OECD 38개국의 조세부담률(사회보험료 포함, GDP 대비 %)</h3>
+      <div class="controls"><div class="seg" id="rank-year" role="group" aria-label="연도"><button type="button" aria-pressed="true" data-m="2024">2024년(확정)</button><button type="button" aria-pressed="false" data-m="2025">2025년(잠정)</button></div></div>
+      <div class="chart" id="c-rank"></div>
+      <p class="cap">조세부담률은 사회보장기여금을 포함한 총세수를 GDP로 나눈 값입니다(OECD 기준, 국내에서 말하는 ‘국민부담률’에 가깝습니다). 2025년은 잠정치이며 호주·일본은 아직 없습니다.</p>
+    </div>
+    <div class="fig">
+      <h3>한국과 OECD 평균, 1972~2025년</h3>
+      <div class="controls"><span>함께 볼 나라</span><div class="chips" id="lv-chips"></div></div>
+      <div class="legend"><span><i style="background:var(--kor);height:4px"></i>한국</span><span><i class="dash"></i>OECD 평균</span><span><i style="background:var(--other)"></i>고른 나라</span></div>
+      <div class="chart" id="c-level"></div>
+      <p class="cap">한국 자료는 1972년부터 있습니다. OECD 평균은 회원국 단순 평균입니다.</p>
+    </div>
+    <div class="grid2">
+      <div class="fig"><h3>OECD 평균과의 차이(%p)</h3><div class="chart" id="c-gapline"></div><p class="cap">한국 조세부담률 − OECD 평균. 0에 가까울수록 평균과 비슷합니다.</p></div>
+      <div class="fig"><h3>낮던 나라가 더 올랐다(2000→2024)</h3><div class="chart" id="c-conv"></div><p class="cap">가로는 2000년 조세부담률, 세로는 2024년까지의 변화. 선은 최소제곱 회귀선입니다. 보고서 2장은 이를 ‘수렴’이라 부릅니다.</p></div>
+    </div>
+  </section>
+
+  <section class="part" id="gap">
+    <span class="label">2 · 격차 분해</span>
+    <h2>OECD 평균과의 차이는 소득세와 소비세에서 난다</h2>
+    <div class="prose" id="t-gap"></div>
+    <div class="fig">
+      <h3>한국 − OECD 평균, 세목별(GDP 대비 %p)</h3>
+      <div class="controls"><div class="seg" id="gap-year" role="group" aria-label="연도"><button type="button" aria-pressed="false" data-m="2000">2000년</button><button type="button" aria-pressed="false" data-m="2010">2010년</button><button type="button" aria-pressed="true" data-m="2024">2024년</button></div></div>
+      <div class="chart" id="c-gap"></div>
+      <p class="cap">막대가 왼쪽이면 한국이 OECD 평균보다 적게 걷는 세목, 오른쪽이면 더 걷는 세목입니다. 맨 아래는 합계입니다.</p>
+    </div>
+    <div class="fig">
+      <h3>세목마다 38개국 가운데 한국의 자리(2024년, GDP 대비 %)</h3>
+      <div class="chart" id="c-strip"></div>
+      <p class="cap">점 하나가 한 나라. 붉은 점이 한국, 검은 세로선이 OECD 평균입니다. 점에 마우스를 올리면 나라 이름이 나옵니다.</p>
+    </div>
+  </section>
+
+  <section class="part" id="mix">
+    <span class="label">3 · 세목 구성</span>
+    <h2>한국의 세금 구성은 25년 사이 OECD 평균을 가장 많이 닮아 갔다</h2>
+    <div class="prose" id="t-mix"></div>
+    <div class="grid2">
+      <div class="fig"><h3>한국 총세수의 구성(%)</h3><div class="legend" id="lg-mix"></div><div class="chart" id="c-mix-kor"></div><p class="cap">1970년대 초 위쪽 빈 곳은 개인·법인으로 나뉘지 않은 소득세 등 일곱 갈래에 들지 않는 세수입니다.</p></div>
+      <div class="fig"><h3>OECD 평균 총세수의 구성(%)</h3><div class="legend" id="lg-mix2"></div><div class="chart" id="c-mix-oecd"></div></div>
+    </div>
+    <div class="fig">
+      <h3>세제 구조가 OECD 평균과 얼마나 다른가: D-지수 2000년 → 2024년</h3>
+      <div class="chart" id="c-dindex"></div>
+      <p class="cap">D-지수는 여덟 개 세목(개인소득세, 법인세, 사회보험료, 재산세, 부가가치세, 관세, 기타 소비세, 나머지)의 비중이 OECD 평균과 얼마나 다른지를 절댓값으로 더한 값입니다(0이면 똑같음). 보고서 2장 부록 표 2.A.1·2.A.2의 값이며, 변화가 큰 순서로 놓았습니다. 코스타리카·멕시코는 보고서에서 빠졌습니다.</p>
+    </div>
+    <div class="fig">
+      <h3>한국과 OECD 평균의 세제 구조(총세수 대비 %)</h3>
+      <div class="chart" id="c-dbars"></div>
+      <p class="cap">보고서 부록 표의 여덟 세목. 회색 막대가 OECD 평균, 색 막대가 한국입니다.</p>
+    </div>
+  </section>
+
+  <section class="part" id="cit">
+    <span class="label">4 · 법인세</span>
+    <h2>법인세는 한국 세수에서 가장 크게 출렁이는 세목이다</h2>
+    <div class="prose" id="t-cit"></div>
+    <div class="fig">
+      <h3>법인세 세수(GDP 대비 %)</h3>
+      <div class="legend"><span><i style="background:var(--kor);height:4px"></i>한국</span><span><i class="dash"></i>OECD 평균</span><span><i class="box" style="background:var(--grid)"></i>OECD 국가 가운데 25~75%</span></div>
+      <div class="chart" id="c-cit"></div>
+    </div>
+    <div class="grid2">
+      <div class="fig"><h3>법인세 세수의 출렁임(2000~2024)</h3><div class="chart" id="c-citvol"></div><p class="cap">해마다 법인세 세수(GDP 대비 %)가 바뀐 폭의 표준편차. 클수록 해마다 들쭉날쭉합니다. 상위 15개국.</p></div>
+      <div class="fig"><h3>총세수 가운데 법인세 몫(%)</h3><div class="chart" id="c-citshare"></div><p class="cap">한국과 OECD 평균, 일본·미국.</p></div>
+    </div>
+  </section>
+
+  <section class="part" id="labour">
+    <span class="label">5 · 소득세와 사회보험료</span>
+    <h2>개인소득세는 OECD 평균의 6할, 사회보험료는 평균 가까이 따라왔다</h2>
+    <div class="prose" id="t-lab"></div>
+    <div class="grid2">
+      <div class="fig"><h3>개인소득세(GDP 대비 %)</h3><div class="chart" id="c-pit"></div></div>
+      <div class="fig"><h3>사회보험료(GDP 대비 %)</h3><div class="chart" id="c-ssc"></div></div>
+    </div>
+    <div class="grid2">
+      <div class="fig"><h3>한국 사회보험료, 누가 내나(GDP 대비 %)</h3><div class="legend"><span><i class="box" style="background:var(--pit)"></i>근로자</span><span><i class="box" style="background:var(--ssc)"></i>사용자</span><span><i class="box" style="background:var(--pay)"></i>자영업자·비근로자</span></div><div class="chart" id="c-sscsplit"></div></div>
+      <div class="fig"><h3>개인소득세 + 사회보험료 + 급여세(2024년, GDP 대비 %)</h3><div class="chart" id="c-labrank"></div><p class="cap">일해서 번 소득에 주로 붙는 세금을 합친 값입니다. 개인소득세에는 이자·배당·양도소득세 등도 들어 있습니다.</p></div>
+    </div>
+  </section>
+
+  <section class="part" id="prop">
+    <span class="label">6 · 재산세</span>
+    <h2>보유세는 OECD 평균 수준, 거래세와 상속·증여세는 몇 배</h2>
+    <div class="prose" id="t-prop"></div>
+    <div class="fig">
+      <h3>재산 관련 세금의 세 갈래(2024년, GDP 대비 %)</h3>
+      <div class="chart" id="c-propbars"></div>
+      <p class="cap">보유세 = 부동산에 해마다 매기는 세금(4100), 상속·증여세(4300), 거래세 = 금융·자본 거래에 매기는 세금(4400, 취득세·증권거래세 등).</p>
+    </div>
+    <div class="grid2">
+      <div class="fig"><h3>한국 재산세의 구성 변화(GDP 대비 %)</h3><div class="legend"><span><i class="box" style="background:var(--pit)"></i>보유세</span><span><i class="box" style="background:var(--ssc)"></i>상속·증여세</span><span><i class="box" style="background:var(--prop)"></i>거래세</span><span><i class="box" style="background:var(--oth)"></i>기타</span></div><div class="chart" id="c-propkor"></div></div>
+      <div class="fig"><h3>거래세(4400) 순위(2024년, GDP 대비 %)</h3><div class="chart" id="c-txrank"></div></div>
+    </div>
+  </section>
+
+  <section class="part" id="cons">
+    <span class="label">7 · 소비세</span>
+    <h2>소비세는 50년 전보다 가벼워졌고, OECD 평균의 6할이다</h2>
+    <div class="prose" id="t-cons"></div>
+    <div class="grid2">
+      <div class="fig"><h3>부가가치세(GDP 대비 %)</h3><div class="chart" id="c-vat"></div></div>
+      <div class="fig"><h3>한국 소비세의 구성(GDP 대비 %)</h3><div class="legend"><span><i class="box" style="background:var(--vat)"></i>부가가치세</span><span><i class="box" style="background:var(--exc)"></i>개별 품목 세금(개별소비세·주세·교통세 등)</span><span><i class="box" style="background:var(--oth)"></i>사용·면허 등</span></div><div class="chart" id="c-conskor"></div></div>
+    </div>
+    <div class="fig"><h3>소비세 전체(5000) 순위(2024년, GDP 대비 %)</h3><div class="chart" id="c-consrank"></div></div>
+  </section>
+
+  <section class="part" id="who">
+    <span class="label">8 · 누가 걷나</span>
+    <h2>중앙정부 몫은 줄고, 사회보장기금 몫이 3할이 됐다</h2>
+    <div class="prose" id="t-who"></div>
+    <div class="grid2">
+      <div class="fig"><h3>한국 총세수를 걷는 주체(%)</h3><div class="legend"><span><i class="box" style="background:var(--pit)"></i>중앙정부</span><span><i class="box" style="background:var(--prop)"></i>지방정부</span><span><i class="box" style="background:var(--ssc)"></i>사회보장기금</span></div><div class="chart" id="c-who"></div></div>
+      <div class="fig"><h3>2024년, 단일국가(연방제가 아닌 나라)와 견주면</h3><div class="chart" id="c-whocmp"></div><p class="cap">연방국가는 주정부가 따로 있어 빼고, 단일국가끼리 견줬습니다. 막대 하나가 한 나라, 지방정부 몫이 큰 순서입니다.</p></div>
+    </div>
+  </section>
+
+  <section class="part" id="y2025">
+    <span class="label">9 · 2025년 잠정치</span>
+    <h2>2025년 한국 세수는 GDP보다 두 배 빠르게 늘었다</h2>
+    <div class="prose" id="t-2025"></div>
+    <div class="grid2">
+      <div class="fig"><h3>2024 → 2025년 조세부담률 변화(%p)</h3><div class="chart" id="c-d25"></div></div>
+      <div class="fig"><h3>한국 2024 → 2025년, 세목별 변화(GDP 대비 %p)</h3><div class="chart" id="c-d25kor"></div></div>
+    </div>
+  </section>
+
+  <section class="part" id="explore">
+    <span class="label">둘러보기</span>
+    <h2>세목과 나라를 골라 직접 견주기</h2>
+    <div class="fig">
+      <div class="controls">
+        <label for="ex-code">세목</label><select id="ex-code"></select>
+        <div class="seg" id="ex-unit" role="group" aria-label="단위"><button type="button" aria-pressed="true" data-m="gdp">GDP 대비 %</button><button type="button" aria-pressed="false" data-m="share">총세수 대비 %</button></div>
+      </div>
+      <div class="controls"><span>나라</span><div class="chips" id="ex-chips"></div></div>
+      <div class="chart" id="c-ex"></div>
+      <p class="cap">한국과 OECD 평균은 늘 그립니다. 고른 나라는 회색 선, 마우스를 올리면 이름과 값이 나옵니다.</p>
+    </div>
+  </section>
+
+  <dl class="method" id="method">
+    <dt>자료</dt>
+    <dd>OECD (2026), <a href="https://doi.org/10.1787/a8a96038-en" target="_blank" rel="noopener">Revenue Statistics 2026: Convergence of Tax Revenues</a>, OECD Publishing, Paris (CC BY 4.0). 보고서 표는 1965·1990·2000·2010·2023·2024년 같은 일부 해만 싣고 있어, 해마다의 값은 보고서가 안내하는 OECD 데이터 탐색기의 같은 자료(Revenue Statistics in OECD member countries – Comparative tax revenues, 2026년 12월 받음)로 채웠습니다. 두 자료의 겹치는 값(예: 한국 2024년 25.3%, 2025년 26.2%, OECD 평균 33.9%)이 같은 것을 확인했습니다. D-지수와 보고서 문장은 보고서 본문(2장, 부록 표 2.A.1·2.A.2)에서 옮겼습니다.</dd>
+    <dt>용어</dt>
+    <dd>세목 번호는 OECD 세목 분류입니다: 1100 개인소득세, 1200 법인세, 2000 사회보장기여금(사회보험료), 3000 급여세, 4100 부동산 보유세, 4300 상속·증여세, 4400 금융·자본 거래세, 5111 부가가치세, 5120 개별 품목 세금, 5200 사용·면허 등. 한국의 세목이 어디에 들어가는지는 보고서 5장 국가 표를 따릅니다.</dd>
+    <dt>OECD 평균</dt>
+    <dd>회원국 단순 평균입니다. 나라 크기로 가중하지 않습니다. 2025년 OECD 평균은 자료를 낸 36개국의 평균 변화율을 2024년 평균에 적용한 추정치입니다.</dd>
+    <dt>읽을 때 주의</dt>
+    <dd>조세부담률은 세율이 아니라 결과입니다. 경기, 자산 가격, 기업 실적, 인구 구조에 따라 함께 움직입니다. 세목 간 비교도 나라마다 제도(예: 사회보험료 대신 세금으로 복지를 대는 덴마크·호주)가 달라 단순히 높고 낮음을 좋고 나쁨으로 읽으면 안 됩니다. 이 페이지의 해석 문장은 보고서와 숫자에서 확인되는 데까지만 썼습니다.</dd>
+  </dl>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const f1 = (n, d = 1) => (n == null || isNaN(n) ? "–" : n.toLocaleString("ko-KR", { minimumFractionDigits: d, maximumFractionDigits: d }));
+  const sgn = (n, d = 1) => (n == null ? "–" : (n > 0 ? "+" : n < 0 ? "−" : "") + f1(Math.abs(n), d));
+  const font = getComputedStyle(document.body).fontFamily;
+  let D; const renders = [];
+  const W = (el) => Math.max(300, Math.min(1040, el.clientWidth));
+  const base = (el, o) => ({ width: W(el), height: o.height || Math.round(Math.max(240, Math.min(360, W(el) * 0.42))), marginLeft: o.marginLeft ?? 44, marginRight: o.marginRight ?? 20, marginBottom: 32,
+    style: { background: css("--paper"), color: css("--ink-2"), fontFamily: font, fontSize: "12px", overflow: "visible" }, ...o });
+  const put = (el, chart) => { el.innerHTML = ""; el.append(chart); };
+  const xY = (el) => ({ label: null, tickFormat: (d) => String(d), ticks: W(el) < 640 ? 5 : 10 });
+  const segs = (id, cb) => { const box = $(id); box.querySelectorAll("button").forEach((b) => (b.onclick = () => { box.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); cb(b.dataset.m); })); return () => box.querySelector('[aria-pressed="true"]').dataset.m; };
+  const ga = (t) => t + (/[013678]$/.test(t) ? "이" : "가");
+  const NAMES = () => D.names;
+  const CC = () => Object.keys(D.names).filter((a) => !["OECD_REP", "UNIOECD", "FEDOECD"].includes(a));
+  const g = (a, c, y, u = "gdp") => { const s = (D[u][a] || {})[c]; return s ? s[y] ?? null : null; };
+  const ser = (a, c, u = "gdp", y0 = 1965) => { if (typeof u === "number") { y0 = u; u = "gdp"; } const s = (D[u][a] || {})[c] || {}; return Object.entries(s).map(([y, v]) => ({ y: +y, v, a })).filter((d) => d.y >= y0); };
+  const CAT = [["T_1100", "개인소득세", "--pit"], ["T_1200", "법인세", "--cit"], ["T_2000", "사회보험료", "--ssc"], ["T_3000", "급여세", "--pay"], ["T_4000", "재산세", "--prop"], ["T_5000", "소비세", "--gs"], ["T_6000", "기타", "--oth"]];
+  const rankOf = (c, y, a = "KOR", u = "gdp") => { const v = CC().map((x) => [x, g(x, c, y, u)]).filter((d) => d[1] != null).sort((p, q) => q[1] - p[1]); return { r: v.findIndex((d) => d[0] === a) + 1, n: v.length, rows: v }; };
+
+  fetch("tax_data.json").then((r) => r.json()).then((d) => { D = d; init(); }).catch((e) => { console.error(e); document.querySelectorAll(".loading").forEach((x) => (x.textContent = "자료를 불러오지 못했습니다. 새로 고쳐 보세요.")); });
+
+  function init() {
+    keys(); level(); gap(); mix(); cit(); labour(); prop(); cons(); who(); y2025(); explore();
+    let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => renders.forEach((f) => f()), 200); });
+    matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => renders.forEach((f) => f()));
+    new MutationObserver(() => renders.forEach((f) => f())).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  }
+  const run = (f) => { f(); renders.push(f); };
+
+  /* ---------- 핵심 ---------- */
+  function keys() {
+    const k25 = g("KOR", "_T", 2025), o25 = g("OECD_REP", "_T", 2025), k24 = g("KOR", "_T", 2024), o24 = g("OECD_REP", "_T", 2024);
+    const r24 = rankOf("_T", 2024), di = D.dindex.KOR;
+    $("keys").innerHTML = [
+      ["k", `${f1(k25)}%`, `2025년 한국 조세부담률(잠정). OECD 평균 ${f1(o25)}%보다 ${f1(o25 - k25)}%p 낮습니다.`],
+      ["", `${r24.r}위 / ${r24.n}`, `2024년 조세부담률 순위(높은 순). 한국보다 낮은 나라는 ${r24.n - r24.r}곳입니다.`],
+      ["", `${f1(g("KOR", "_T", 1972))} → ${f1(k25)}%`, `1972년부터 2025년까지 한국 조세부담률. 같은 기간 OECD 평균은 ${f1(g("OECD_REP", "_T", 1972))} → ${f1(o25)}%.`],
+      ["", `${f1(o24 - k24)}%p`, `2024년 OECD 평균과의 격차. 소비세에서 ${f1(g("OECD_REP", "T_5000", 2024) - g("KOR", "T_5000", 2024))}%p, 개인소득세에서 ${f1(g("OECD_REP", "T_1100", 2024) - g("KOR", "T_1100", 2024))}%p가 납니다.`],
+      ["", `${f1(di[2000].D)} → ${f1(di[2024].D)}`, `세제 구조가 OECD 평균과 다른 정도(D-지수). 2000~2024년 줄어든 폭이 네덜란드 다음으로 큽니다.`],
+    ].map(([c, b, t]) => `<div class="key ${c}"><strong class="num">${b}</strong><span>${t}</span></div>`).join("");
+  }
+
+  /* ---------- 1. 수준 ---------- */
+  function level() {
+    const k = (y) => g("KOR", "_T", y), o = (y) => g("OECD_REP", "_T", y);
+    const peak = ser("KOR", "_T").reduce((a, d) => (d.v > a.v ? d : a));
+    const gaps = ser("KOR", "_T").filter((d) => o(d.y) != null).map((d) => ({ y: d.y, v: d.v - o(d.y) }));
+    const minGap = gaps.reduce((a, d) => (Math.abs(d.v) < Math.abs(a.v) ? d : a));
+    const r25 = rankOf("_T", 2025);
+    $("t-level").innerHTML = `<p>한국은 2024년 GDP의 <b>${f1(k(2024))}%</b>를 세금과 사회보험료로 걷었고, 2025년 잠정치는 <b>${f1(k(2025))}%</b>입니다. OECD 평균(${f1(o(2024))}%, 2025년 ${f1(o(2025))}%)보다 8%p가량 낮고, 2024년 38개국 가운데 아래에서 ${rankOf("_T", 2024).n - rankOf("_T", 2024).r + 1}번째입니다. 보고서는 2024년 30% 미만인 나라로 멕시코·콜롬비아·칠레·아일랜드와 함께 튀르키예·코스타리카·한국·미국·스위스를 꼽습니다.</p>
+      <p>길게 보면 한국은 OECD 평균을 꾸준히 따라왔습니다. 1972년 ${f1(k(1972))}%에서 ${peak.y}년 <b>${f1(peak.v)}%</b>까지 올라 평균과의 차이가 ${f1(Math.abs(minGap.v))}%p(${minGap.y}년)로 가장 좁혀졌습니다. 그 뒤 2023년 ${f1(k(2023))}%, 2024년 ${f1(k(2024))}%로 두 해 연속 내려갔는데, 보고서는 2024년 조세부담률이 가장 크게 떨어진 나라로 콜롬비아(2.3%p) 다음에 한국(1.5%p)을 적었습니다. 2000~2024년 조세부담률이 5%p 넘게 오른 나라는 멕시코·일본·그리스·한국(+${f1(k(2024) - k(2000))}%p) 넷뿐입니다.</p>`;
+    const ry = segs("rank-year", rank);
+    function rank() {
+      const y = +ry(), el = $("c-rank");
+      const rows = CC().map((a) => ({ a, n: D.names[a], v: g(a, "_T", y) })).filter((d) => d.v != null).sort((p, q) => q.v - p.v);
+      const oa = g("OECD_REP", "_T", y);
+      put(el, Plot.plot(base(el, { height: Math.max(420, rows.length * 15 + 40), marginLeft: 82, x: { label: "GDP 대비 %", grid: true, domain: [0, 50] }, y: { label: null, domain: rows.map((d) => d.n) },
+        marks: [Plot.barX(rows, { x: "v", y: "n", fill: (d) => (d.a === "KOR" ? css("--kor") : css("--other")), tip: true, title: (d) => `${d.n} ${f1(d.v)}%` }),
+          Plot.ruleX([oa], { stroke: css("--oecd"), strokeDasharray: "4 3", strokeWidth: 1.5 }), Plot.text([{ x: oa, n: rows[rows.length - 1].n }], { x: "x", y: "n", text: () => `OECD 평균 ${f1(oa)}%`, dx: 6, textAnchor: "start", fill: css("--ink"), fontSize: 12 }),
+          Plot.text(rows.filter((d) => d.a === "KOR"), { x: "v", y: "n", text: (d) => `${f1(d.v)}%`, dx: 6, textAnchor: "start", fill: css("--kor"), fontWeight: 700 })] })));
+    }
+    run(rank);
+    const PICK = ["JPN", "USA", "GBR", "DEU", "FRA", "SWE", "MEX", "TUR", "CHE"];
+    let chosen = ["JPN", "USA"];
+    $("lv-chips").innerHTML = PICK.map((a) => `<button type="button" class="chip" data-a="${a}" aria-pressed="${chosen.includes(a)}">${D.names[a]}</button>`).join("");
+    $("lv-chips").querySelectorAll("button").forEach((b) => (b.onclick = () => { const a = b.dataset.a; chosen = chosen.includes(a) ? chosen.filter((x) => x !== a) : [...chosen, a]; b.setAttribute("aria-pressed", String(chosen.includes(a))); lv(); }));
+    function lv() {
+      const el = $("c-level"); const K = ser("KOR", "_T"), O = ser("OECD_REP", "_T", 1972), C = chosen.flatMap((a) => ser(a, "_T", 1972).map((d) => ({ ...d, n: D.names[a] })));
+      put(el, Plot.plot(base(el, { height: 360, x: xY(el), y: { label: "GDP 대비 %", grid: true, domain: [0, 52] },
+        marks: [Plot.line(C, { x: "y", y: "v", z: "a", stroke: css("--other"), strokeWidth: 1.5 }), Plot.text(C.filter((d, i, arr) => !arr[i + 1] || arr[i + 1].a !== d.a), { x: "y", y: "v", text: "n", dx: 4, textAnchor: "start", fill: css("--muted"), fontSize: 11 }),
+          Plot.line(O, { x: "y", y: "v", stroke: css("--oecd"), strokeDasharray: "5 3", strokeWidth: 1.8 }), Plot.line(K, { x: "y", y: "v", stroke: css("--kor"), strokeWidth: 3 }),
+          Plot.dot([...K, ...O, ...C], Plot.pointerX({ x: "y", y: "v", r: 4, fill: (d) => (d.a === "KOR" ? css("--kor") : d.a === "OECD_REP" ? css("--oecd") : css("--other")) })),
+          Plot.tip([...K, ...O, ...C], Plot.pointerX({ x: "y", y: "v", title: (d) => `${d.y}년 ${D.names[d.a]} ${f1(d.v)}%` }))] , marginRight: 60 })));
+    }
+    run(lv);
+    run(() => {
+      const el = $("c-gapline");
+      put(el, Plot.plot(base(el, { height: 280, x: xY(el), y: { label: "%p", grid: true },
+        marks: [Plot.ruleY([0], { stroke: css("--ink-2") }), Plot.areaY(gaps, { x: "y", y: "v", fill: css("--kor"), fillOpacity: 0.15 }), Plot.line(gaps, { x: "y", y: "v", stroke: css("--kor"), strokeWidth: 2.4 }),
+          Plot.dot(gaps, { x: "y", y: "v", r: 2.5, fill: css("--kor"), tip: true, title: (d) => `${d.y}년 ${sgn(d.v)}%p` })] })));
+    });
+    run(() => {
+      const el = $("c-conv"); const rows = CC().map((a) => ({ a, n: D.names[a], x: g(a, "_T", 2000), y: g(a, "_T", 2024) })).filter((d) => d.x != null && d.y != null).map((d) => ({ ...d, d: d.y - d.x }));
+      const mx = d3.mean(rows, (d) => d.x), my = d3.mean(rows, (d) => d.d);
+      const b = d3.sum(rows, (d) => (d.x - mx) * (d.d - my)) / d3.sum(rows, (d) => (d.x - mx) ** 2), a0 = my - b * mx;
+      const xs = d3.extent(rows, (d) => d.x);
+      put(el, Plot.plot(base(el, { height: 340, marginTop: 36, x: { label: "2000년 조세부담률(%)", grid: true }, y: { label: "2000→2024 변화(%p)", grid: true },
+        marks: [Plot.ruleY([0], { stroke: css("--ink-2") }), Plot.line(xs.map((x) => ({ x, y: a0 + b * x })), { x: "x", y: "y", stroke: css("--muted"), strokeDasharray: "4 3" }),
+          Plot.dot(rows, { x: "x", y: "d", r: (d) => (d.a === "KOR" ? 6 : 4), fill: (d) => (d.a === "KOR" ? css("--kor") : css("--other")), tip: true, title: (d) => `${d.n}\n2000년 ${f1(d.x)}% → 2024년 ${f1(d.y)}% (${sgn(d.d)}%p)` }),
+          Plot.text(rows.filter((d) => ["MEX", "JPN", "SWE", "IRL", "GRC"].includes(d.a)), { x: "x", y: "d", text: "n", dy: -10, fill: css("--ink-2") }), Plot.text(rows.filter((d) => d.a === "KOR"), { x: "x", y: "d", text: "n", dy: -12, fill: css("--kor"), fontWeight: 700 })] })));
+    });
+  }
+
+  /* ---------- 2. 격차 ---------- */
+  const GAPC = [["T_1100", "개인소득세"], ["T_1200", "법인세"], ["T_2000", "사회보험료"], ["T_3000", "급여세"], ["T_4100", "재산 보유세"], ["T_4300", "상속·증여세"], ["T_4400", "거래세"], ["T_5111", "부가가치세"], ["T_5120", "개별 품목 세금"], ["T_5200", "사용·면허 등"], ["T_6000", "기타"]];
+  function gap() {
+    const d24 = (c) => g("KOR", c, 2024) - g("OECD_REP", c, 2024);
+    const tot = d24("_T"); const neg = GAPC.map(([c, n]) => ({ n, v: d24(c) })).sort((a, b) => a.v - b.v);
+    $("t-gap").innerHTML = `<p>2024년 한국의 조세부담률은 OECD 평균보다 <b>${f1(-tot)}%p</b> 낮습니다. 세목으로 쪼개 보면 이 차이의 대부분은 두 곳에서 납니다. <b>부가가치세(${sgn(d24("T_5111"))}%p)를 비롯한 소비세(${sgn(d24("T_5000"))}%p)</b>와 <b>개인소득세(${sgn(d24("T_1100"))}%p)</b>입니다. 사회보험료(${sgn(d24("T_2000"))}%p)와 법인세(${sgn(d24("T_1200"))}%p)도 평균보다 조금 적습니다.</p><p>반대로 한국이 평균보다 <b>더 걷는</b> 세목도 있습니다. 부동산 취득세 같은 거래세(${sgn(d24("T_4400"))}%p)와 상속·증여세(${sgn(d24("T_4300"))}%p)입니다. 매년 내는 보유세는 평균과 비슷합니다(${sgn(d24("T_4100"))}%p).</p><p>2000년과 견주면 격차의 모양이 바뀌었습니다. 2000년에는 사회보험료(${sgn(g("KOR", "T_2000", 2000) - g("OECD_REP", "T_2000", 2000))}%p)와 개인소득세(${sgn(g("KOR", "T_1100", 2000) - g("OECD_REP", "T_1100", 2000))}%p)가 가장 큰 차이였는데, 사회보험료 차이는 그 뒤 크게 줄었고, 소비세 차이는 ${sgn(g("KOR", "T_5000", 2000) - g("OECD_REP", "T_5000", 2000))}%p에서 ${sgn(d24("T_5000"))}%p로 커졌습니다. 부가가치세 차이는 거의 그대로이고(${sgn(g("KOR", "T_5111", 2000) - g("OECD_REP", "T_5111", 2000))} → ${sgn(d24("T_5111"))}%p), 늘어난 몫은 주로 개별 품목 세금에서 나왔습니다.</p>`;
+    const gy = segs("gap-year", draw);
+    function draw() {
+      const y = +gy(), el = $("c-gap");
+      const rows = GAPC.map(([c, n]) => ({ n, v: g("KOR", c, y) - g("OECD_REP", c, y), k: g("KOR", c, y), o: g("OECD_REP", c, y) })).filter((d) => !isNaN(d.v));
+      rows.push({ n: "합계", v: g("KOR", "_T", y) - g("OECD_REP", "_T", y), k: g("KOR", "_T", y), o: g("OECD_REP", "_T", y), tot: true });
+      put(el, Plot.plot(base(el, { height: 400, marginLeft: 100, x: { label: "%p (한국 − OECD 평균)", grid: true, domain: [-10, 3] }, y: { label: null, domain: rows.map((d) => d.n) },
+        marks: [Plot.ruleX([0], { stroke: css("--ink-2") }), Plot.barX(rows, { x: "v", y: "n", fill: (d) => (d.tot ? css("--ink") : d.v < 0 ? css("--kor") : css("--pos")), tip: true, title: (d) => `${d.n}\n한국 ${f1(d.k, 2)}% · OECD 평균 ${f1(d.o, 2)}%\n차이 ${sgn(d.v, 2)}%p` }),
+          Plot.text(rows.filter((d) => d.v < 0), { x: "v", y: "n", text: (d) => sgn(d.v), dx: -6, textAnchor: "end", fill: css("--ink"), fontSize: 12 }), Plot.text(rows.filter((d) => d.v >= 0), { x: "v", y: "n", text: (d) => sgn(d.v), dx: 6, textAnchor: "start", fill: css("--ink"), fontSize: 12 })] })));
+    }
+    run(draw);
+    run(() => {
+      const el = $("c-strip"); const C = [["_T", "총세수"], ["T_1100", "개인소득세"], ["T_1200", "법인세"], ["T_2000", "사회보험료"], ["T_4000", "재산세"], ["T_5111", "부가가치세"], ["T_5120", "개별 품목 세금"]];
+      const rows = C.flatMap(([c, n]) => CC().map((a) => ({ a, n: D.names[a], c: n, v: g(a, c, 2024) })).filter((d) => d.v != null));
+      const avg = C.map(([c, n]) => ({ c: n, v: g("OECD_REP", c, 2024) }));
+      put(el, Plot.plot(base(el, { height: 430, marginLeft: 92, x: { label: "GDP 대비 %", grid: true, type: "sqrt", ticks: [0, 1, 2, 5, 10, 20, 30, 45] }, y: { label: null, domain: C.map((d) => d[1]) },
+        marks: [Plot.dot(rows.filter((d) => d.a !== "KOR"), { x: "v", y: "c", r: 4, fill: css("--other"), fillOpacity: 0.75, tip: true, title: (d) => `${d.n} ${d.c} ${f1(d.v)}%` }),
+          Plot.tickX(avg, { x: "v", y: "c", stroke: css("--oecd"), strokeWidth: 2 }), Plot.dot(rows.filter((d) => d.a === "KOR"), { x: "v", y: "c", r: 7, fill: css("--kor"), stroke: css("--paper"), strokeWidth: 1.5, tip: true, title: (d) => `한국 ${d.c} ${f1(d.v)}%` }),
+          Plot.text(rows.filter((d) => d.a === "KOR"), { x: "v", y: "c", text: (d) => { const r = rankOf(C.find((x) => x[1] === d.c)[0], 2024); return `${r.r}위`; }, dy: -13, fill: css("--kor"), fontWeight: 700, fontSize: 12 })] })));
+    });
+  }
+
+  /* ---------- 3. 구성 ---------- */
+  function mix() {
+    const di = D.dindex, K = di.KOR;
+    const ch = Object.entries(di).filter(([a]) => a !== "OECD_REP" && di[a][2000] && di[a][2024]).map(([a, v]) => ({ a, n: D.names[a], d0: v[2000].D, d1: v[2024].D, ch: v[2024].D - v[2000].D })).sort((p, q) => p.ch - q.ch);
+    const kr = ch.findIndex((d) => d.a === "KOR") + 1;
+    const sh = (c, y, a = "KOR") => g(a, c, y, "share");
+    $("t-mix").innerHTML = `<p>세금을 <b>무엇으로</b> 걷는지도 바뀌었습니다. 한국 총세수에서 사회보험료 몫은 1990년 ${f1(sh("T_2000", 1990))}%, 2000년 ${f1(sh("T_2000", 2000))}%에서 2024년 <b>${f1(sh("T_2000", 2024))}%</b>로 늘었습니다. 개인소득세 몫은 2000년 ${f1(sh("T_1100", 2000))}%까지 줄었다가 2024년 ${f1(sh("T_1100", 2024))}%로 다시 늘었습니다. 대신 소비세 몫은 1990년 ${f1(sh("T_5000", 1990))}%에서 <b>${f1(sh("T_5000", 2024))}%</b>로 줄었습니다.</p>
+      <p>보고서 2장은 각 나라의 세제 구조가 OECD 평균과 얼마나 다른지를 D-지수로 쟀습니다. 한국은 2000년 ${f1(K[2000].D)}에서 2024년 <b>${f1(K[2024].D)}</b>로 ${f1(K[2000].D - K[2024].D)}점 줄어, 36개국 가운데 ${kr}번째로 크게 평균에 가까워졌습니다(1위 ${ch[0].n}). 보고서는 그 까닭을 “국민건강보험료율과 개인소득세 법정세율 인상으로 사회보험료와 개인소득세 비중이 함께 늘어 OECD 평균에 크게 가까워졌다”고 설명합니다.</p>`;
+    const leg = CAT.map(([, n, c]) => `<span><i class="box" style="background:var(${c})"></i>${n}</span>`).join("");
+    $("lg-mix").innerHTML = leg; $("lg-mix2").innerHTML = leg;
+    const area = (id, a, y0) => run(() => {
+      const el = $(id); const rows = CAT.flatMap(([c, n]) => ser(a, c, "share", y0).map((d) => ({ ...d, n })));
+      put(el, Plot.plot(base(el, { height: 320, x: xY(el), y: { label: "총세수 대비 %", grid: true, domain: [0, 100] }, color: { domain: CAT.map((x) => x[1]), range: CAT.map((x) => css(x[2])) },
+        marks: [Plot.areaY(rows, { x: "y", y: "v", fill: "n", order: CAT.map((x) => x[1]), tip: true, title: (d) => `${d.y}년 ${d.n} ${f1(d.v)}%` })] })));
+    });
+    area("c-mix-kor", "KOR", 1972); area("c-mix-oecd", "OECD_REP", 1972);
+    run(() => {
+      const el = $("c-dindex");
+      put(el, Plot.plot(base(el, { height: Math.max(480, ch.length * 16 + 40), marginLeft: 82, x: { label: "D-지수(0 = OECD 평균과 같은 구조)", grid: true, domain: [0, 75] }, y: { label: null, domain: ch.map((d) => d.n) },
+        marks: [Plot.link(ch, { x1: "d0", x2: "d1", y1: "n", y2: "n", stroke: (d) => (d.a === "KOR" ? css("--kor") : css("--other")), strokeWidth: (d) => (d.a === "KOR" ? 3 : 1.6), markerEnd: "arrow" }),
+          Plot.dot(ch, { x: "d0", y: "n", r: 3, fill: css("--muted") }),
+          Plot.text(ch, { x: (d) => Math.max(d.d0, d.d1), y: "n", text: (d) => sgn(d.ch), dx: 8, textAnchor: "start", fill: (d) => (d.a === "KOR" ? css("--kor") : css("--muted")), fontSize: 11 }),
+          Plot.tip(ch, Plot.pointerY({ x: "d1", y: "n", title: (d) => `${d.n}: ${f1(d.d0)} → ${f1(d.d1)} (${sgn(d.ch)})` }))] })));
+    });
+    run(() => {
+      const el = $("c-dbars"); const C = [["PIT", "개인소득세"], ["CIT", "법인세"], ["SSC", "사회보험료"], ["PROP", "재산세"], ["VAT", "부가가치세"], ["TRAD", "관세"], ["OCT", "기타 소비세"], ["RES", "나머지"]];
+      const rows = [2000, 2024].flatMap((y) => C.flatMap(([k, n]) => [{ y: `${y}년`, n, who: "OECD 평균", v: di.OECD_REP[y][k] }, { y: `${y}년`, n, who: "한국", v: K[y][k] }]));
+      if (W(el) < 600) {
+        put(el, Plot.plot(base(el, { height: 520, marginLeft: 76, fy: { label: null, domain: C.map((x) => x[1]), padding: 0.15 }, y: { axis: null, domain: ["OECD 평균", "한국"] }, x: { label: "총세수 대비 %", grid: true },
+          facet: { data: rows, y: "n", marginLeft: 76 }, color: { domain: ["OECD 평균", "한국"], range: [css("--other"), css("--kor")] },
+          marks: [Plot.barX(rows.filter((d) => d.y === "2024년"), { y: "who", x: "v", fy: "n", fill: "who", tip: true, title: (d) => `${d.n} 2024년 ${d.who} ${f1(d.v)}%` }),
+            Plot.tickX(rows.filter((d) => d.y === "2000년"), { y: "who", x: "v", fy: "n", stroke: css("--ink"), strokeWidth: 2 })] })));
+      } else
+      put(el, Plot.plot(base(el, { height: 330, marginLeft: 40, fx: { label: null, domain: C.map((x) => x[1]), padding: 0.12 }, x: { axis: null, domain: ["OECD 평균", "한국"] }, y: { label: "총세수 대비 %", grid: true },
+        facet: { data: rows, x: "n" }, color: { domain: ["OECD 평균", "한국"], range: [css("--other"), css("--kor")] },
+        marks: [Plot.barY(rows.filter((d) => d.y === "2024년"), { x: "who", y: "v", fx: "n", fill: "who", tip: true, title: (d) => `${d.n} 2024년 ${d.who} ${f1(d.v)}%` }),
+          Plot.tickY(rows.filter((d) => d.y === "2000년"), { x: "who", y: "v", fx: "n", stroke: css("--ink"), strokeWidth: 2, strokeDasharray: "3 2" })] })));
+      el.insertAdjacentHTML("afterbegin", `<div class="legend" style="margin-bottom:6px"><span><i class="box" style="background:var(--other)"></i>OECD 평균 2024</span><span><i class="box" style="background:var(--kor)"></i>한국 2024</span><span><i style="background:none;border-top:2px dashed var(--ink);height:0"></i>각각의 2000년 값</span></div>`);
+    });
+  }
+
+  /* ---------- 4. 법인세 ---------- */
+  function cit() {
+    const K = ser("KOR", "T_1200", 1972), k = (y) => g("KOR", "T_1200", y), o = (y) => g("OECD_REP", "T_1200", y);
+    const vol = CC().map((a) => { const s = ser(a, "T_1200", "gdp", 2000).filter((d) => d.y <= 2024); const ch = s.slice(1).map((d, i) => d.v - s[i].v); return { a, n: D.names[a], v: ch.length > 10 ? d3.deviation(ch) : null }; }).filter((d) => d.v != null).sort((p, q) => q.v - p.v);
+    const vr = vol.findIndex((d) => d.a === "KOR") + 1;
+    const sh = (y) => g("KOR", "T_1200", y, "share");
+    $("t-cit").innerHTML = `<p>한국의 법인세 세수는 GDP 대비 2021년 ${f1(k(2021))}%에서 2022년 <b>${f1(k(2022))}%</b>로 뛰었다가 2023년 ${f1(k(2023))}%, 2024년 <b>${f1(k(2024))}%</b>로 두 해 만에 ${f1(k(2022) - k(2024))}%p 줄었고, 2025년 잠정치는 ${f1(k(2025))}%입니다. 같은 기간 OECD 평균은 ${f1(o(2021))}% → ${f1(o(2022))}% → ${f1(o(2024))}%로 움직임이 훨씬 작습니다. 2024년 한국 조세부담률이 ${f1(g("KOR", "_T", 2023) - g("KOR", "_T", 2024))}%p 떨어진 가운데 ${f1(k(2023) - k(2024))}%p가 법인세에서 나왔습니다.</p>
+      <p>2000~2024년 해마다의 법인세 세수 변화 폭을 재면 한국은 OECD에서 <b>${vr}번째로 출렁임이 큰</b> 나라입니다. 총세수 가운데 법인세 몫도 2022년 ${f1(sh(2022))}%에서 2024년 ${f1(sh(2024))}%로 바뀌었습니다. 법인세는 기업 실적을 따라 움직이므로, 법인세에 기대는 몫이 클수록 세수가 경기에 따라 흔들리기 쉽습니다.</p>`;
+    run(() => {
+      const el = $("c-cit"); const yrs = d3.range(1972, 2025);
+      const band = yrs.map((y) => { const v = CC().map((a) => g(a, "T_1200", y)).filter((x) => x != null).sort(d3.ascending); return v.length > 8 ? { y, lo: d3.quantile(v, 0.25), hi: d3.quantile(v, 0.75) } : null; }).filter(Boolean);
+      const O = ser("OECD_REP", "T_1200", 1972);
+      put(el, Plot.plot(base(el, { height: 340, x: xY(el), y: { label: "GDP 대비 %", grid: true },
+        marks: [Plot.areaY(band, { x: "y", y1: "lo", y2: "hi", fill: css("--grid") }), Plot.line(O, { x: "y", y: "v", stroke: css("--oecd"), strokeDasharray: "5 3", strokeWidth: 1.8 }),
+          Plot.line(K, { x: "y", y: "v", stroke: css("--kor"), strokeWidth: 3 }), Plot.dot(K, { x: "y", y: "v", r: 2.6, fill: css("--kor"), tip: true, title: (d) => `${d.y}년 한국 ${f1(d.v, 2)}% · OECD 평균 ${f1(o(d.y), 2)}%` })] })));
+    });
+    run(() => {
+      const el = $("c-citvol"); const rows = vol.slice(0, 15);
+      put(el, Plot.plot(base(el, { height: 360, marginLeft: 82, x: { label: "표준편차(%p)", grid: true }, y: { label: null, domain: rows.map((d) => d.n) },
+        marks: [Plot.barX(rows, { x: "v", y: "n", fill: (d) => (d.a === "KOR" ? css("--kor") : css("--other")), tip: true, title: (d) => `${d.n} ${f1(d.v, 2)}%p` }), Plot.text(rows, { x: "v", y: "n", text: (d) => f1(d.v, 2), dx: 4, textAnchor: "start", fill: css("--muted"), fontSize: 11 })] })));
+    });
+    run(() => {
+      const el = $("c-citshare"); const A = ["KOR", "OECD_REP", "JPN", "USA"], col = { KOR: css("--kor"), OECD_REP: css("--oecd"), JPN: css("--cit"), USA: css("--oth") };
+      const rows = A.flatMap((a) => ser(a, "T_1200", "share", 1972).map((d) => ({ ...d, n: D.names[a] })));
+      put(el, Plot.plot(base(el, { height: 360, x: xY(el), y: { label: "총세수 대비 %", grid: true }, color: { domain: A.map((a) => D.names[a]), range: A.map((a) => col[a]), legend: true },
+        marks: [Plot.line(rows.filter((d) => d.a !== "OECD_REP"), { x: "y", y: "v", stroke: "n", strokeWidth: (d) => (d.a === "KOR" ? 3 : 1.6) }), Plot.line(rows.filter((d) => d.a === "OECD_REP"), { x: "y", y: "v", stroke: "n", strokeWidth: 1.8, strokeDasharray: "5 3" }), Plot.tip(rows, Plot.pointer({ x: "y", y: "v", title: (d) => `${d.y}년 ${d.n} ${f1(d.v)}%` }))] })));
+    });
+  }
+
+  /* ---------- 5. 소득세·사회보험료 ---------- */
+  const twoLine = (id, c, y0 = 1972) => run(() => {
+    const el = $(id); const K = ser("KOR", c, "gdp", y0), O = ser("OECD_REP", c, "gdp", y0);
+    put(el, Plot.plot(base(el, { height: 300, x: xY(el), y: { label: "GDP 대비 %", grid: true },
+      marks: [Plot.line(O, { x: "y", y: "v", stroke: css("--oecd"), strokeDasharray: "5 3", strokeWidth: 1.8 }), Plot.line(K, { x: "y", y: "v", stroke: css("--kor"), strokeWidth: 3 }),
+        Plot.text(K.slice(-1), { x: "y", y: "v", text: () => "한국", dx: -4, dy: -10, textAnchor: "end", fill: css("--kor"), fontWeight: 700 }), Plot.text(O.slice(-1), { x: "y", y: "v", text: () => "OECD 평균", dx: -4, dy: -10, textAnchor: "end", fill: css("--ink-2") }),
+        Plot.tip([...K, ...O], Plot.pointerX({ x: "y", y: "v", title: (d) => `${d.y}년 ${D.names[d.a]} ${f1(d.v, 2)}%` }))] })));
+  });
+  function labour() {
+    const k = (c, y) => g("KOR", c, y), o = (c, y) => g("OECD_REP", c, y);
+    const lab = (a, y) => (g(a, "T_1100", y) || 0) + (g(a, "T_2000", y) || 0) + (g(a, "T_3000", y) || 0);
+    const lr = CC().map((a) => ({ a, v: lab(a, 2024) })).sort((p, q) => q.v - p.v), lrk = lr.findIndex((d) => d.a === "KOR") + 1;
+    $("t-lab").innerHTML = `<p>개인소득세는 2024년 GDP의 <b>${f1(k("T_1100", 2024))}%</b>로 OECD 평균(${f1(o("T_1100", 2024))}%)의 ${f1((100 * k("T_1100", 2024)) / o("T_1100", 2024), 0)}% 수준입니다. 2000년 ${f1(k("T_1100", 2000))}%에서 늘었지만 평균과의 차이는 여전히 ${f1(o("T_1100", 2024) - k("T_1100", 2024))}%p입니다.</p>
+      <p>사회보험료는 훨씬 빠르게 따라왔습니다. 1990년 GDP의 ${f1(k("T_2000", 1990))}%에 그쳤던 것이 2024년 <b>${f1(k("T_2000", 2024))}%</b>가 되어 OECD 평균(${f1(o("T_2000", 2024))}%)에 ${f1(o("T_2000", 2024) - k("T_2000", 2024))}%p 차이로 다가섰습니다. 근로자·사용자 몫이 ${f1(k("T_2100", 2024))}%, ${f1(k("T_2200", 2024))}%로 거의 반반인데, OECD 평균은 사용자 몫(${f1(o("T_2200", 2024))}%)이 근로자 몫(${f1(o("T_2100", 2024))}%)보다 큽니다.</p>
+      <p>일해서 번 소득에 주로 붙는 개인소득세·사회보험료·급여세를 합치면 한국은 GDP의 ${f1(lab("KOR", 2024))}%로 38개국 가운데 ${lrk}위입니다(OECD 평균 ${f1(lab("OECD_REP", 2024))}%).</p>`;
+    twoLine("c-pit", "T_1100"); twoLine("c-ssc", "T_2000");
+    run(() => {
+      const el = $("c-sscsplit"); const C = [["T_2100", "근로자", "--pit"], ["T_2200", "사용자", "--ssc"], ["T_2300", "자영업자·비근로자", "--pay"]];
+      const rows = C.flatMap(([c, n]) => ser("KOR", c, "gdp", 1972).map((d) => ({ ...d, n })));
+      put(el, Plot.plot(base(el, { height: 300, x: xY(el), y: { label: "GDP 대비 %", grid: true }, color: { domain: C.map((x) => x[1]), range: C.map((x) => css(x[2])) },
+        marks: [Plot.areaY(rows, { x: "y", y: "v", fill: "n", tip: true, title: (d) => `${d.y}년 ${d.n} ${f1(d.v, 2)}%` })] })));
+    });
+    run(() => {
+      const el = $("c-labrank"); const rows = CC().map((a) => ({ a, n: D.names[a], p: g(a, "T_1100", 2024) || 0, s: g(a, "T_2000", 2024) || 0, w: g(a, "T_3000", 2024) || 0 })).map((d) => ({ ...d, t: d.p + d.s + d.w })).sort((p, q) => q.t - p.t);
+      const long = rows.flatMap((d) => [["개인소득세", d.p, "--pit"], ["사회보험료", d.s, "--ssc"], ["급여세", d.w, "--pay"]].map(([k, v]) => ({ n: d.n, a: d.a, k, v })));
+      put(el, Plot.plot(base(el, { height: Math.max(560, rows.length * 14 + 40), marginLeft: 82, x: { label: "GDP 대비 %", grid: true }, y: { label: null, domain: rows.map((d) => d.n), tickFormat: (n) => n }, color: { domain: ["개인소득세", "사회보험료", "급여세"], range: [css("--pit"), css("--ssc"), css("--pay")], legend: true },
+        marks: [Plot.barX(long, { x: "v", y: "n", fill: "k", fillOpacity: (d) => (d.a === "KOR" ? 1 : 0.55), tip: true, title: (d) => `${d.n} ${d.k} ${f1(d.v)}%` }),
+          Plot.text(rows.filter((d) => d.a === "KOR"), { x: "t", y: "n", text: (d) => `◀ 한국 ${f1(d.t)}%`, dx: 6, textAnchor: "start", fill: css("--kor"), fontWeight: 700 })] })));
+    });
+  }
+
+  /* ---------- 6. 재산세 ---------- */
+  function prop() {
+    const k = (c) => g("KOR", c, 2024), o = (c) => g("OECD_REP", c, 2024);
+    const tr = rankOf("T_4400", 2024), ir = rankOf("T_4300", 2024), pr = rankOf("T_4000", 2024, "KOR", "share");
+    $("t-prop").innerHTML = `<p>보고서는 2024년 재산 관련 세금이 총세수의 10%를 넘는 나라로 한국·미국·영국·호주를 듭니다. 한국은 총세수의 <b>${f1(g("KOR", "T_4000", 2024, "share"))}%</b>로 이 비중이 38개국 가운데 ${pr.r}위입니다(OECD 평균 ${f1(g("OECD_REP", "T_4000", 2024, "share"))}%).</p>
+      <p>그런데 재산세를 세 갈래로 나누면 이야기가 달라집니다. 부동산을 갖고 있는 동안 해마다 내는 <b>보유세</b>는 GDP의 ${f1(k("T_4100"), 2)}%로 OECD 평균(${f1(o("T_4100"), 2)}%)과 비슷합니다. 한국이 많이 걷는 것은 사고팔 때 내는 <b>거래세</b>(${f1(k("T_4400"), 2)}%, 평균의 ${f1(k("T_4400") / o("T_4400"), 1)}배, ${tr.r}위)와 <b>상속·증여세</b>(${f1(k("T_4300"), 2)}%, 평균의 ${f1(k("T_4300") / o("T_4300"), 1)}배, ${ir.r}위)입니다. 거래세는 부동산 거래량을 따라 움직이므로, 이 비중이 크다는 것은 세수가 부동산 경기에 더 기대고 있다는 뜻이기도 합니다.</p>`;
+    run(() => {
+      const el = $("c-propbars"); const C = [["T_4100", "보유세"], ["T_4300", "상속·증여세"], ["T_4400", "거래세"]];
+      const rows = C.flatMap(([c, n]) => [{ n, who: "OECD 평균", v: o(c) }, { n, who: "한국", v: k(c) }]);
+      put(el, Plot.plot(base(el, { height: 260, marginLeft: 90, y: { label: null, domain: ["OECD 평균", "한국"], axis: null }, fy: { label: null, domain: C.map((x) => x[1]) }, x: { label: "GDP 대비 %", grid: true },
+        facet: { data: rows, y: "n", marginLeft: 90 }, marginRight: 44, color: { domain: ["OECD 평균", "한국"], range: [css("--other"), css("--kor")], legend: true },
+        marks: [Plot.barX(rows, { x: "v", y: "who", fy: "n", fill: "who", tip: true, title: (d) => `${d.n} ${d.who} ${f1(d.v, 2)}%` }), Plot.text(rows, { x: "v", y: "who", fy: "n", text: (d) => f1(d.v, 2), dx: 5, textAnchor: "start", fill: css("--ink-2"), fontSize: 12 })] })));
+    });
+    run(() => {
+      const el = $("c-propkor"); const C = [["T_4100", "보유세", "--pit"], ["T_4300", "상속·증여세", "--ssc"], ["T_4400", "거래세", "--prop"]];
+      const rows = C.flatMap(([c, n]) => ser("KOR", c, "gdp", 1972).map((d) => ({ ...d, n })));
+      const tot = ser("KOR", "T_4000", "gdp", 1972); const other = tot.map((d) => ({ y: d.y, n: "기타", v: Math.max(0, d.v - C.reduce((s, [c]) => s + (g("KOR", c, d.y) || 0), 0)) }));
+      put(el, Plot.plot(base(el, { height: 300, x: xY(el), y: { label: "GDP 대비 %", grid: true }, color: { domain: ["보유세", "상속·증여세", "거래세", "기타"], range: [css("--pit"), css("--ssc"), css("--prop"), css("--oth")] },
+        marks: [Plot.areaY([...rows, ...other], { x: "y", y: "v", fill: "n", order: ["보유세", "상속·증여세", "거래세", "기타"], tip: true, title: (d) => `${d.y}년 ${d.n} ${f1(d.v, 2)}%` })] })));
+    });
+    const rk = (id, c) => run(() => {
+      const el = $(id); const rows = CC().map((a) => ({ a, n: D.names[a], v: g(a, c, 2024) })).filter((d) => d.v != null).sort((p, q) => q.v - p.v).slice(0, 20);
+      put(el, Plot.plot(base(el, { height: rows.length * 16 + 50, marginLeft: 82, x: { label: "GDP 대비 %", grid: true }, y: { label: null, domain: rows.map((d) => d.n) },
+        marks: [Plot.barX(rows, { x: "v", y: "n", fill: (d) => (d.a === "KOR" ? css("--kor") : css("--other")), tip: true, title: (d) => `${d.n} ${f1(d.v, 2)}%` }), Plot.ruleX([g("OECD_REP", c, 2024)], { stroke: css("--oecd"), strokeDasharray: "4 3" }),
+          Plot.text(rows, { x: "v", y: "n", text: (d) => f1(d.v, 2), dx: 4, textAnchor: "start", fill: css("--muted"), fontSize: 11 })] })));
+    });
+    rk("c-txrank", "T_4400");
+  }
+
+  /* ---------- 7. 소비세 ---------- */
+  function cons() {
+    const k = (c, y) => g("KOR", c, y), o = (c, y) => g("OECD_REP", c, y), r = rankOf("T_5000", 2024);
+    $("t-cons").innerHTML = `<p>소비에 붙는 세금은 2024년 GDP의 <b>${f1(k("T_5000", 2024))}%</b>로 OECD 평균(${f1(o("T_5000", 2024))}%)의 ${f1((100 * k("T_5000", 2024)) / o("T_5000", 2024), 0)}%이고, 38개국 가운데 ${r.r}위입니다. 2000년(${f1(k("T_5000", 2000))}%)보다도 낮아졌습니다.</p>
+      <p>줄어든 것은 개별 품목에 붙는 세금입니다. 개별소비세·주세·교통세 같은 세금은 1990년 GDP의 ${f1(k("T_5120", 1990))}%에서 2024년 ${f1(k("T_5120", 2024))}%로 줄었습니다. 부가가치세는 ${f1(k("T_5111", 1990))}%에서 ${f1(k("T_5111", 2024))}%로 조금 늘었지만 OECD 평균(${f1(o("T_5111", 2024))}%)과는 ${f1(o("T_5111", 2024) - k("T_5111", 2024))}%p 차이로, 2장에서 본 격차의 가장 큰 단일 세목입니다.</p>`;
+    twoLine("c-vat", "T_5111", 1977);
+    run(() => {
+      const el = $("c-conskor"); const C = [["T_5111", "부가가치세", "--vat"], ["T_5120", "개별 품목 세금", "--exc"], ["T_5200", "사용·면허 등", "--oth"]];
+      const rows = C.flatMap(([c, n]) => ser("KOR", c, "gdp", 1972).map((d) => ({ ...d, n })));
+      put(el, Plot.plot(base(el, { height: 300, x: xY(el), y: { label: "GDP 대비 %", grid: true }, color: { domain: C.map((x) => x[1]), range: C.map((x) => css(x[2])) },
+        marks: [Plot.areaY(rows, { x: "y", y: "v", fill: "n", order: C.map((x) => x[1]), tip: true, title: (d) => `${d.y}년 ${d.n} ${f1(d.v, 2)}%` })] })));
+    });
+    run(() => {
+      const el = $("c-consrank"); const rows = CC().map((a) => ({ a, n: D.names[a], v: g(a, "T_5000", 2024), vat: g(a, "T_5111", 2024) })).filter((d) => d.v != null).sort((p, q) => q.v - p.v);
+      const narrow = W(el) < 640;
+      put(el, narrow ? Plot.plot(base(el, { height: rows.length * 14 + 50, marginLeft: 82, x: { label: "GDP 대비 %", grid: true }, y: { label: null, domain: rows.map((d) => d.n) },
+        marks: [Plot.barX(rows, { x: "v", y: "n", fill: (d) => (d.a === "KOR" ? css("--kor") : css("--other")), tip: true, title: (d) => `${d.n} 소비세 ${f1(d.v)}% (부가가치세 ${f1(d.vat)}%)` }), Plot.ruleX([g("OECD_REP", "T_5000", 2024)], { stroke: css("--oecd"), strokeDasharray: "4 3" })] }))
+      : Plot.plot(base(el, { height: 340, marginBottom: 80, x: { label: null, domain: rows.map((d) => d.n), tickRotate: -50 }, y: { label: "GDP 대비 %", grid: true },
+        marks: [Plot.barY(rows, { x: "n", y: "v", fill: (d) => (d.a === "KOR" ? css("--kor") : css("--other")), tip: true, title: (d) => `${d.n} 소비세 ${f1(d.v)}% (부가가치세 ${f1(d.vat)}%)` }), Plot.ruleY([g("OECD_REP", "T_5000", 2024)], { stroke: css("--oecd"), strokeDasharray: "4 3" })] })));
+    });
+  }
+
+  /* ---------- 8. 누가 걷나 ---------- */
+  function who() {
+    const s = D.sect.KOR, at = (k, y) => (s[k] || {})[y];
+    const uni = CC().filter((a) => !D.sect[a].sg || Object.keys(D.sect[a].sg).length === 0);
+    const lgShares = uni.map((a) => ({ a, n: D.names[a], lg: (D.sect[a].lg || {})[2024], cg: (D.sect[a].cg || {})[2024], ss: (D.sect[a].ss || {})[2024] })).filter((d) => d.lg != null && d.cg != null);
+    const lr = lgShares.slice().sort((p, q) => q.lg - p.lg), kr = lr.findIndex((d) => d.a === "KOR") + 1;
+    $("t-who").innerHTML = `<p>같은 세금이라도 <b>누가</b> 걷느냐가 달라졌습니다. 한국 총세수 가운데 중앙정부 몫은 1975년 ${f1(at("cg", 1975))}%에서 2024년 <b>${f1(at("cg", 2024))}%</b>로 줄었고, 국민연금·건강보험 등 사회보장기금 몫은 ${f1(at("ss", 1975))}%에서 <b>${f1(at("ss", 2024))}%</b>로 늘었습니다. 지방정부 몫은 ${f1(at("lg", 1975))}%에서 ${f1(at("lg", 2024))}%입니다.</p><p>보고서는 1975~2024년 지방정부 몫이 5%p 넘게 늘어난 나라로 프랑스·아이슬란드·이탈리아·한국·포르투갈·스웨덴을, 사회보장기금 몫이 10%p 넘게 늘어난 나라로 프랑스·일본·한국을 꼽습니다. 연방제가 아닌 단일국가 ${lr.length}곳 가운데 한국의 지방정부 몫은 ${kr}번째로 큽니다.</p>`;
+    run(() => {
+      const el = $("c-who"); const C = [["cg", "중앙정부", "--pit"], ["lg", "지방정부", "--prop"], ["ss", "사회보장기금", "--ssc"]];
+      const rows = C.flatMap(([k, n]) => Object.entries(s[k] || {}).map(([y, v]) => ({ y: +y, v, n })));
+      put(el, Plot.plot(base(el, { height: 300, x: xY(el), y: { label: "총세수 대비 %", grid: true, domain: [0, 100] }, color: { domain: C.map((x) => x[1]), range: C.map((x) => css(x[2])) },
+        marks: [Plot.areaY(rows, { x: "y", y: "v", fill: "n", order: C.map((x) => x[1]), tip: true, title: (d) => `${d.y}년 ${d.n} ${f1(d.v)}%` })] })));
+    });
+    run(() => {
+      const el = $("c-whocmp"); const long = lr.flatMap((d) => [["중앙정부", d.cg, "--pit"], ["지방정부", d.lg, "--prop"], ["사회보장기금", d.ss || 0, "--ssc"]].map(([k, v]) => ({ n: d.n, a: d.a, k, v })));
+      put(el, Plot.plot(base(el, { height: Math.max(420, lr.length * 15 + 40), marginLeft: 82, x: { label: "총세수 대비 %", grid: true }, y: { label: null, domain: lr.map((d) => d.n) },
+        color: { domain: ["지방정부", "중앙정부", "사회보장기금"], range: [css("--prop"), css("--pit"), css("--ssc")], legend: true },
+        marks: [Plot.barX(long, { x: "v", y: "n", fill: "k", order: ["지방정부", "중앙정부", "사회보장기금"], fillOpacity: (d) => (d.a === "KOR" ? 1 : 0.6), tip: true, title: (d) => `${d.n} ${d.k} ${f1(d.v)}%` })] })));
+    });
+  }
+
+  /* ---------- 9. 2025 ---------- */
+  function y2025() {
+    const k = (c, y) => g("KOR", c, y);
+    const rows = CC().map((a) => ({ a, n: D.names[a], v: g(a, "_T", 2025) != null && g(a, "_T", 2024) != null ? g(a, "_T", 2025) - g(a, "_T", 2024) : null })).filter((d) => d.v != null).sort((p, q) => q.v - p.v);
+    const kr = rows.findIndex((d) => d.a === "KOR") + 1;
+    $("t-2025").innerHTML = `<p>보고서의 2025년 잠정치에서 한국 조세부담률은 ${f1(k("_T", 2024))}%에서 <b>${f1(k("_T", 2025))}%</b>로 ${sgn(k("_T", 2025) - k("_T", 2024))}%p 올라, 자료가 있는 ${rows.length}개국 가운데 ${kr}번째로 크게 올랐습니다. 보고서는 2025년 명목 세수가 GDP보다 크게 빨리 늘어난 나라로 이스라엘, 튀르키예와 함께 한국(<b>세수 +8.0%, GDP +4.2%</b>)을 꼽습니다.</p><p>세목별로 보면 오름폭의 대부분은 법인세(${sgn(k("T_1200", 2025) - k("T_1200", 2024), 2)}%p)와 개인소득세(${sgn(k("T_1100", 2025) - k("T_1100", 2024), 2)}%p)에서 나왔고, 부가가치세는 ${sgn(k("T_5111", 2025) - k("T_5111", 2024), 2)}%p입니다. 2023~2024년 법인세가 줄며 내려갔던 조세부담률이 2025년에 일부 되돌아온 모양입니다. 2025년 수치는 잠정치라 바뀔 수 있습니다.</p>`;
+    run(() => {
+      const el = $("c-d25");
+      put(el, Plot.plot(base(el, { height: Math.max(420, rows.length * 13 + 40), marginLeft: 82, x: { label: "%p", grid: true }, y: { label: null, domain: rows.map((d) => d.n) },
+        marks: [Plot.ruleX([0], { stroke: css("--ink-2") }), Plot.barX(rows, { x: "v", y: "n", fill: (d) => (d.a === "KOR" ? css("--kor") : css("--other")), tip: true, title: (d) => `${d.n} ${sgn(d.v)}%p` })] })));
+    });
+    run(() => {
+      const el = $("c-d25kor"); const C = [["T_1100", "개인소득세"], ["T_1200", "법인세"], ["T_2000", "사회보험료"], ["T_4000", "재산세"], ["T_5111", "부가가치세"], ["T_5120", "개별 품목 세금"], ["T_6000", "기타"], ["_T", "합계"]];
+      const r = C.map(([c, n]) => ({ n, v: (k(c, 2025) ?? 0) - (k(c, 2024) ?? 0), tot: c === "_T" }));
+      put(el, Plot.plot(base(el, { height: 320, marginLeft: 92, x: { label: "%p", grid: true }, y: { label: null, domain: C.map((x) => x[1]) },
+        marks: [Plot.ruleX([0], { stroke: css("--ink-2") }), Plot.barX(r, { x: "v", y: "n", fill: (d) => (d.tot ? css("--ink") : d.v >= 0 ? css("--pos") : css("--kor")) }), Plot.text(r.filter((d) => d.v < 0), { x: "v", y: "n", text: (d) => sgn(d.v, 2), dx: -5, textAnchor: "end", fill: css("--ink"), fontSize: 12 }), Plot.text(r.filter((d) => d.v >= 0), { x: "v", y: "n", text: (d) => sgn(d.v, 2), dx: 5, textAnchor: "start", fill: css("--ink"), fontSize: 12 })] })));
+    });
+  }
+
+  /* ---------- 둘러보기 ---------- */
+  function explore() {
+    const C = [["_T", "총세수(조세부담률)"], ["T_1000", "소득·이윤 과세 합계"], ["T_1100", "개인소득세"], ["T_1200", "법인세"], ["T_2000", "사회보험료"], ["T_2100", "사회보험료: 근로자"], ["T_2200", "사회보험료: 사용자"], ["T_3000", "급여세"], ["T_4000", "재산세 합계"], ["T_4100", "부동산 보유세"], ["T_4300", "상속·증여세"], ["T_4400", "금융·자본 거래세"], ["T_5000", "소비세 합계"], ["T_5111", "부가가치세"], ["T_5120", "개별 품목 세금"], ["T_5121", "개별소비세(excises)"], ["T_6000", "기타"]];
+    $("ex-code").innerHTML = C.map(([c, n]) => `<option value="${c}">${n}</option>`).join("");
+    const all = CC().filter((a) => a !== "KOR").sort((a, b) => D.names[a].localeCompare(D.names[b], "ko"));
+    let chosen = ["JPN", "USA", "DEU"];
+    $("ex-chips").innerHTML = all.map((a) => `<button type="button" class="chip" data-a="${a}" aria-pressed="${chosen.includes(a)}">${D.names[a]}</button>`).join("");
+    $("ex-chips").querySelectorAll("button").forEach((b) => (b.onclick = () => { const a = b.dataset.a; chosen = chosen.includes(a) ? chosen.filter((x) => x !== a) : [...chosen, a]; b.setAttribute("aria-pressed", String(chosen.includes(a))); draw(); }));
+    const um = segs("ex-unit", draw); $("ex-code").onchange = draw;
+    function draw() {
+      const c = $("ex-code").value, u = c === "_T" ? "gdp" : um(), el = $("c-ex");
+      const K = ser("KOR", c, u, 1965), O = ser("OECD_REP", c, u, 1965), X = chosen.flatMap((a) => ser(a, c, u, 1965));
+      const lastOf = (arr) => arr.filter((d, i) => !arr[i + 1] || arr[i + 1].a !== d.a);
+      put(el, Plot.plot(base(el, { height: 380, marginRight: 70, x: xY(el), y: { label: u === "gdp" ? "GDP 대비 %" : "총세수 대비 %", grid: true },
+        marks: [Plot.line(X, { x: "y", y: "v", z: "a", stroke: css("--other"), strokeWidth: 1.5 }), Plot.text(lastOf(X), { x: "y", y: "v", text: (d) => D.names[d.a], dx: 4, textAnchor: "start", fill: css("--muted"), fontSize: 11 }),
+          Plot.line(O, { x: "y", y: "v", stroke: css("--oecd"), strokeDasharray: "5 3", strokeWidth: 1.8 }), Plot.line(K, { x: "y", y: "v", stroke: css("--kor"), strokeWidth: 3 }),
+          Plot.text(lastOf(K), { x: "y", y: "v", text: () => "한국", dx: 4, textAnchor: "start", fill: css("--kor"), fontWeight: 700 }), Plot.text(lastOf(O), { x: "y", y: "v", text: () => "OECD 평균", dx: 4, textAnchor: "start", fill: css("--ink-2") }),
+          Plot.tip([...K, ...O, ...X], Plot.pointer({ x: "y", y: "v", title: (d) => `${d.y}년 ${D.names[d.a]} ${f1(d.v, 2)}%` }))] })));
+    }
+    run(draw);
+  }
+})();
+</script>
